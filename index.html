@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ledger — Banking Assistant</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ink: #0E1B2A;
+            --panel: #16273B;
+            --panel-raised: #1D3049;
+            --hairline: #2A3F58;
+            --gold: #C9A227;
+            --gold-soft: rgba(201, 162, 39, 0.14);
+            --text: #E8EDF2;
+            --text-muted: #8FA3B8;
+            --user-bubble: #2A3F58;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--ink);
+            background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 39px, var(--hairline) 39px, var(--hairline) 40px);
+            background-size: 100% 40px;
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            width: 100%;
+            max-width: 720px;
+            padding: 32px 20px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--hairline);
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .export-link {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--gold);
+            text-decoration: none;
+            border: 1px solid var(--hairline);
+            border-radius: 6px;
+            padding: 8px 14px;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+
+            .export-link:hover {
+                border-color: var(--gold);
+                background: var(--gold-soft);
+            }
+
+            .export-link:focus-visible {
+                outline: 2px solid var(--gold);
+                outline-offset: 2px;
+            }
+
+        .brand {
+            font-family: 'Fraunces', serif;
+            font-weight: 600;
+            font-size: 28px;
+            letter-spacing: 0.01em;
+        }
+
+            .brand span {
+                color: var(--gold);
+            }
+
+        .brand-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .kb-nav-btn {
+            background: transparent;
+            border: 1px solid var(--hairline);
+            color: var(--gold);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+
+            .kb-nav-btn:hover {
+                border-color: var(--gold);
+                background: var(--gold-soft);
+            }
+
+            .kb-nav-btn.active {
+                border-color: var(--gold);
+                background: var(--gold-soft);
+            }
+
+        /* --- Chat history sidebar --- */
+        .history-btn {
+            background: transparent;
+            border: 1px solid var(--hairline);
+            color: var(--gold);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+            .history-btn:hover {
+                border-color: var(--gold);
+                background: var(--gold-soft);
+            }
+
+        #history-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(14, 27, 42, 0.6);
+            z-index: 60;
+        }
+
+            #history-overlay.open {
+                display: block;
+            }
+
+        #history-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 280px;
+            background: var(--panel);
+            border-right: 1px solid var(--hairline);
+            padding: 20px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transform: translateX(-100%);
+            transition: transform 0.2s ease;
+            z-index: 61;
+        }
+
+            #history-panel.open {
+                transform: translateX(0);
+            }
+
+        .history-new-btn {
+            width: 100%;
+            text-align: left;
+            background: var(--panel-raised);
+            border: 1px solid var(--hairline);
+            color: var(--text);
+            padding: 10px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            font-size: 13.5px;
+        }
+
+            .history-new-btn:hover {
+                border-color: var(--gold);
+            }
+
+        #history-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 9px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+            .history-item:hover {
+                background: var(--gold-soft);
+                color: var(--text);
+            }
+
+            .history-item.active {
+                background: var(--gold-soft);
+                color: var(--gold);
+            }
+
+        .history-item-title {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            flex: 1;
+        }
+
+        .history-delete-btn {
+            background: none;
+            border: none;
+            color: #E08080;
+            cursor: pointer;
+            font-size: 14px;
+            padding: 2px 6px;
+            line-height: 1;
+        }
+
+            .history-delete-btn:hover {
+                color: #ff9d9d;
+            }
+
+        /* --- Knowledge Base panels (shared look) --- */
+        .kb-panel {
+            width: 100%;
+            max-width: 720px;
+            padding: 20px;
+            border-bottom: 1px solid var(--hairline);
+            display: none;
+        }
+
+            .kb-panel.open {
+                display: block;
+            }
+
+        .kb-section-title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+        }
+
+        .kb-upload-box {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            background: var(--panel-raised);
+            border: 1px solid var(--hairline);
+            border-radius: 8px;
+            padding: 14px;
+        }
+
+            .kb-upload-box input[type="file"] {
+                color: var(--text-muted);
+                font-size: 13px;
+                flex: 1;
+                min-width: 180px;
+            }
+
+            .kb-upload-box input[type="text"] {
+                background: var(--panel);
+                border: 1px solid var(--hairline);
+                border-radius: 6px;
+                padding: 8px 10px;
+                color: var(--text);
+                font-size: 13px;
+                flex: 1;
+                min-width: 160px;
+            }
+
+        #kb-upload-status {
+            font-size: 12px;
+            color: var(--text-muted);
+            width: 100%;
+            margin: 4px 0 0;
+        }
+
+        .kb-table-wrap {
+            max-height: 340px;
+            overflow-y: auto;
+            border: 1px solid var(--hairline);
+            border-radius: 8px;
+        }
+
+        .kb-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+            .kb-table th {
+                text-align: left;
+                font-family: 'JetBrains Mono', monospace;
+                font-size: 10px;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: var(--text-muted);
+                padding: 10px 12px;
+                background: var(--panel);
+                position: sticky;
+                top: 0;
+            }
+
+            .kb-table td {
+                padding: 10px 12px;
+                border-top: 1px solid var(--hairline);
+                color: var(--text);
+                vertical-align: top;
+                cursor: pointer;
+            }
+
+            .kb-table tr:hover td {
+                background: var(--gold-soft);
+            }
+
+        /* --- KB document modal (used by both View and Edit) --- */
+        #kb-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(14, 27, 42, 0.75);
+            z-index: 50;
+            align-items: center;
+            justify-content: center;
+        }
+
+            #kb-modal-overlay.open {
+                display: flex;
+            }
+
+        #kb-modal {
+            width: 90%;
+            max-width: 560px;
+            max-height: 80vh;
+            overflow-y: auto;
+            background: var(--panel);
+            border: 1px solid var(--hairline);
+            border-left: 2px solid var(--gold);
+            border-radius: 10px;
+            padding: 22px;
+        }
+
+            #kb-modal h3 {
+                margin: 0 0 16px;
+                font-family: 'Fraunces', serif;
+                font-size: 18px;
+            }
+
+            #kb-modal textarea {
+                width: 100%;
+                background: var(--panel-raised);
+                border: 1px solid var(--hairline);
+                border-radius: 6px;
+                padding: 10px;
+                color: var(--text);
+                font-family: 'Inter', sans-serif;
+                font-size: 13.5px;
+                line-height: 1.5;
+                resize: vertical;
+            }
+
+        #kb-modal-actions {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 16px;
+        }
+
+        .kb-danger-btn {
+            background: transparent;
+            border: 1px solid #7A3030;
+            color: #E08080;
+        }
+
+        .kb-secondary-btn {
+            background: transparent;
+            border: 1px solid var(--hairline);
+            color: var(--text-muted);
+        }
+
+        main {
+            width: 100%;
+            max-width: 720px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 24px 20px 120px;
+        }
+
+        #chat-log {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .row {
+            display: flex;
+            flex-direction: column;
+            max-width: 82%;
+            animation: rise 0.25s ease;
+        }
+
+            .row.user {
+                align-self: flex-end;
+                align-items: flex-end;
+            }
+
+            .row.bot {
+                align-self: flex-start;
+                align-items: flex-start;
+            }
+
+        @keyframes rise {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            padding: 0 4px;
+        }
+
+        .bubble {
+            padding: 12px 16px;
+            border-radius: 3px;
+            line-height: 1.55;
+            font-size: 14.5px;
+            white-space: pre-wrap;
+        }
+
+        .row.user .bubble {
+            background: var(--user-bubble);
+            border-radius: 10px 10px 2px 10px;
+        }
+
+        .row.bot .bubble {
+            background: var(--panel);
+            border: 1px solid var(--hairline);
+            border-left: 2px solid var(--gold);
+            border-radius: 2px 10px 10px 10px;
+        }
+
+        .thinking .bubble {
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        /* --- Inline add-customer form --- */
+        .row.bot .bubble:has(.customer-form) {
+            width: 100%;
+            min-width: 280px;
+        }
+
+        .customer-form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            white-space: normal;
+        }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+            .field-group label {
+                font-family: 'JetBrains Mono', monospace;
+                font-size: 10px;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: var(--text-muted);
+            }
+
+            .field-group input,
+            .field-group select {
+                background: var(--panel-raised);
+                border: 1px solid var(--hairline);
+                border-radius: 6px;
+                padding: 9px 10px;
+                color: var(--text);
+                font-family: 'Inter', sans-serif;
+                font-size: 14px;
+                outline: none;
+                width: 100%;
+            }
+
+                .field-group input::placeholder {
+                    color: var(--text-muted);
+                }
+
+                .field-group input:focus-visible,
+                .field-group select:focus-visible {
+                    outline: 2px solid var(--gold);
+                    outline-offset: 1px;
+                }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 2px;
+        }
+
+            .form-actions button {
+                padding: 10px 16px;
+            }
+
+        .composer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            background: linear-gradient(to top, var(--ink) 60%, transparent);
+        }
+
+        form.composer-form {
+            width: 100%;
+            max-width: 680px;
+            display: flex;
+            gap: 10px;
+            background: var(--panel-raised);
+            border: 1px solid var(--hairline);
+            border-radius: 10px;
+            padding: 6px 6px 6px 16px;
+        }
+
+        input {
+            flex: 1;
+            background: none;
+            border: none;
+            outline: none;
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            font-size: 14.5px;
+        }
+
+            input::placeholder {
+                color: var(--text-muted);
+            }
+
+        button {
+            background: var(--gold);
+            color: var(--ink);
+            border: none;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 500;
+            font-size: 12px;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            padding: 12px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: filter 0.15s ease;
+        }
+
+            button:hover {
+                filter: brightness(1.1);
+            }
+
+            button:focus-visible, input:focus-visible {
+                outline: 2px solid var(--gold);
+                outline-offset: 2px;
+            }
+
+            button:disabled {
+                opacity: 0.5;
+                cursor: default;
+            }
+
+        @media (prefers-reduced-motion: reduce) {
+            .row {
+                animation: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-left">
+            <button class="history-btn" id="btn-history" type="button">&#9776; History</button>
+            <div>
+                <div class="brand">Ledger<span>.</span></div>
+                <div class="brand-sub">Banking Assistant</div>
+            </div>
+        </div>
+        <div class="header-actions">
+            <a class="export-link" href="/export-excel">Download Excel</a>
+            <button class="kb-nav-btn" id="btn-upload" type="button">Upload Document</button>
+            <button class="kb-nav-btn" id="btn-view" type="button">View Document</button>
+            <button class="kb-nav-btn" id="btn-edit" type="button">Edit Document</button>
+        </div>
+    </header>
+
+    <!-- Chat history sidebar -->
+    <div id="history-overlay"></div>
+    <div id="history-panel">
+        <div class="kb-section-title" style="margin:0;">Chat History</div>
+        <button class="history-new-btn" id="btn-new-chat" type="button">+ New chat</button>
+        <div id="history-list"></div>
+    </div>
+
+    <!-- Upload panel -->
+    <div class="kb-panel" id="panel-upload">
+        <div class="kb-section-title">Upload document</div>
+        <div class="kb-upload-box">
+            <input type="file" id="kb-upload-file" accept=".pdf,.docx,.txt">
+            <input type="text" id="kb-upload-category" placeholder="Category (optional)">
+            <button type="button" id="kb-upload-btn">Upload</button>
+            <p id="kb-upload-status"></p>
+        </div>
+    </div>
+
+    <!-- View panel: pick a document to read -->
+    <div class="kb-panel" id="panel-view">
+        <div class="kb-section-title">Select a document to view</div>
+        <div class="kb-table-wrap">
+            <table class="kb-table">
+                <thead>
+                    <tr><th>ID</th><th>Category</th><th>Preview</th></tr>
+                </thead>
+                <tbody id="kb-view-table-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Edit panel: pick a document to edit -->
+    <div class="kb-panel" id="panel-edit">
+        <div class="kb-section-title">Select a document to edit</div>
+        <div class="kb-table-wrap">
+            <table class="kb-table">
+                <thead>
+                    <tr><th>ID</th><th>Category</th><th>Preview</th></tr>
+                </thead>
+                <tbody id="kb-edit-table-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Shared modal for viewing/editing a single document -->
+    <div id="kb-modal-overlay">
+        <div id="kb-modal">
+            <h3 id="kb-modal-title">Document</h3>
+            <div class="field-group" style="margin-bottom:12px;">
+                <label for="kb-modal-category">Category</label>
+                <input id="kb-modal-category" type="text">
+            </div>
+            <div class="field-group">
+                <label for="kb-modal-content">Content</label>
+                <textarea id="kb-modal-content" rows="10"></textarea>
+            </div>
+            <div id="kb-modal-actions">
+                <button type="button" id="kb-modal-delete" class="kb-danger-btn">Delete</button>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" id="kb-modal-close" class="kb-secondary-btn">Close</button>
+                    <button type="button" id="kb-modal-save">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main>
+        <div id="chat-log">
+            <div class="row bot">
+                <div class="label">Ledger</div>
+                <div class="bubble">Ask about a customer record, update one, add a new customer.</div>
+            </div>
+        </div>
+    </main>
+
+    <div class="composer">
+        <form class="composer-form" id="chat-form">
+            <input id="message-input" type="text" placeholder="Type a message…" autocomplete="off" autofocus>
+            <button type="submit" id="send-btn">Send</button>
+        </form>
+    </div>
+
+    <script>
+        const log = document.getElementById('chat-log');
+        const form = document.getElementById('chat-form');
+        const input = document.getElementById('message-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        // Tracks which saved chat (if any) is currently open. null means
+        // "not saved yet" - the first message sent will create one.
+        let currentSessionId = null;
+
+        function addRow(text, who) {
+        const row = document.createElement('div');
+        row.className = `row ${who}`;
+        const label = document.createElement('div');
+        label.className = 'label';
+        label.textContent = who === 'user' ? 'You' : 'Ledger';
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.textContent = text;
+        row.appendChild(label);
+        row.appendChild(bubble);
+        log.appendChild(row);
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        return row;
+        }
+
+        function addCustomerFormRow(prefill = {}) {
+        const row = document.createElement('div');
+        row.className = 'row bot';
+
+        const label = document.createElement('div');
+        label.className = 'label';
+        label.textContent = 'Ledger';
+        row.appendChild(label);
+
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+
+        const cform = document.createElement('form');
+        cform.className = 'customer-form';
+        cform.innerHTML = `
+        <div class="field-group">
+        <label for="cf-name">Full name</label>
+        <input id="cf-name" type="text" value="${prefill.name || ''}" placeholder="e.g. Ahmed Mostafa" required>
+        </div>
+        <div class="field-group">
+        <label for="cf-id">Customer ID</label>
+        <input id="cf-id" type="text" value="${prefill.customer_id || ''}" placeholder="Leave blank to use name">
+        </div>
+        <div class="field-group">
+        <label for="cf-gender">Gender</label>
+        <select id="cf-gender">
+        <option value="" ${!prefill.gender ? 'selected' : ''}>—</option>
+        <option value="male" ${prefill.gender === 'male' ? 'selected' : ''}>Male</option>
+        <option value="female" ${prefill.gender === 'female' ? 'selected' : ''}>Female</option>
+        </select>
+        </div>
+        <div class="field-group">
+        <label for="cf-vendor">Vendor code</label>
+        <input id="cf-vendor" type="text" value="${prefill.vendor_code || ''}" placeholder="e.g. V-CAIRO-07">
+        </div>
+        <div class="field-group">
+        <label for="cf-loan">Loan history</label>
+        <input id="cf-loan" type="text" value="${prefill.loan_history || ''}" placeholder="e.g. Personal loan of $10000 in 2023">
+        </div>
+        <div class="field-group">
+        <label for="cf-debt">Debt</label>
+        <input id="cf-debt" type="number" step="0.01" value="${prefill.debt !== undefined ? prefill.debt : ''}" placeholder="0">
+        </div>
+        <div class="form-actions">
+        <button type="submit">Add customer</button>
+        </div>
+        `;
+
+        cform.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const submitBtn = cform.querySelector('button[type="submit"]');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Adding…';
+
+        const payload = {
+        name: cform.querySelector('#cf-name').value.trim(),
+        customer_id: cform.querySelector('#cf-id').value.trim(),
+        gender: cform.querySelector('#cf-gender').value,
+        vendor_code: cform.querySelector('#cf-vendor').value.trim(),
+        loan_history: cform.querySelector('#cf-loan').value.trim(),
+        debt: cform.querySelector('#cf-debt').value,
+        };
+
+        try {
+        const res = await fetch('/add-customer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        row.remove();
+        addRow(data.answer || data.error || 'Could not add the customer.', 'bot');
+        } catch (err) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Add customer';
+        addRow('Could not reach the server while adding the customer.', 'bot');
+        }
+        });
+
+        bubble.appendChild(cform);
+        row.appendChild(bubble);
+        log.appendChild(row);
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        }
+
+        let pendingAddOffer = null;
+
+        function isAffirmative(text) {
+        return /^(yes|yeah|yep|yup|sure|ok(ay)?|please|add (them|him|her)?|do it|go ahead)\b/i.test(text.trim());
+        }
+
+        form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const message = input.value.trim();
+        if (!message) return;
+
+        addRow(message, 'user');
+        input.value = '';
+
+        // If we just offered to add this person and the user confirmed,
+        // skip the classifier entirely and go straight to the form -
+        // a bare "yes" has no context for the LLM to classify correctly.
+        if (pendingAddOffer && isAffirmative(message)) {
+        const offer = pendingAddOffer;
+        pendingAddOffer = null;
+        addRow('Sure — fill in their details below.', 'bot');
+        addCustomerFormRow(offer);
+        input.focus();
+        return;
+        }
+        pendingAddOffer = null;
+
+        sendBtn.disabled = true;
+        const thinkingRow = addRow('Checking records…', 'bot');
+        thinkingRow.classList.add('thinking');
+
+        try {
+        const res = await fetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message, session_id: currentSessionId })
+        });
+        const data = await res.json();
+        thinkingRow.remove();
+
+        if (data.session_id) currentSessionId = data.session_id;
+
+        if (data.error) {
+        addRow(data.error, 'bot');
+        } else {
+        addRow(data.answer || 'No response.', 'bot');
+        if (data.action === 'show_add_customer_form') {
+        addCustomerFormRow(data.prefill || {});
+        } else if (data.action === 'offer_add_customer') {
+        pendingAddOffer = data.prefill || {};
+        }
+        }
+        } catch (err) {
+        thinkingRow.remove();
+        addRow('Could not reach the server. Is app.py running?', 'bot');
+        } finally {
+        sendBtn.disabled = false;
+        input.focus();
+        }
+        });
+
+        // --- Chat history sidebar ---
+        const historyBtn = document.getElementById('btn-history');
+        const historyOverlay = document.getElementById('history-overlay');
+        const historyPanel = document.getElementById('history-panel');
+        const historyList = document.getElementById('history-list');
+        const newChatBtn = document.getElementById('btn-new-chat');
+
+        function openHistory() {
+        historyOverlay.classList.add('open');
+        historyPanel.classList.add('open');
+        loadHistoryList();
+        }
+        function closeHistory() {
+        historyOverlay.classList.remove('open');
+        historyPanel.classList.remove('open');
+        }
+
+        historyBtn.addEventListener('click', openHistory);
+        historyOverlay.addEventListener('click', closeHistory);
+
+        async function loadHistoryList() {
+        historyList.innerHTML = '<div class="history-item">Loading…</div>';
+        try {
+        const res = await fetch('/chat-sessions');
+        const data = await res.json();
+        historyList.innerHTML = '';
+
+        (data.sessions || []).forEach(session => {
+        const item = document.createElement('div');
+        item.className = 'history-item' + (session.id === currentSessionId ? ' active' : '');
+
+        const title = document.createElement('div');
+        title.className = 'history-item-title';
+        title.textContent = session.title || 'Untitled chat';
+        title.addEventListener('click', () => loadSession(session.id));
+
+        const del = document.createElement('button');
+        del.className = 'history-delete-btn';
+        del.type = 'button';
+        del.textContent = '✕';
+        del.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        if (!confirm('Delete this chat?')) return;
+        await fetch(`/chat-sessions/${session.id}`, { method: 'DELETE' });
+        if (session.id === currentSessionId) startNewChat();
+        loadHistoryList();
+        });
+
+        item.appendChild(title);
+        item.appendChild(del);
+        historyList.appendChild(item);
+        });
+
+        if (!data.sessions || data.sessions.length === 0) {
+        historyList.innerHTML = '<div class="history-item">No past chats yet.</div>';
+        }
+        } catch (err) {
+        historyList.innerHTML = '<div class="history-item">Could not load history.</div>';
+        }
+        }
+
+        async function loadSession(sessionId) {
+        try {
+        const res = await fetch(`/chat-sessions/${sessionId}`);
+        const data = await res.json();
+
+        log.innerHTML = '';
+        (data.messages || []).forEach(m => addRow(m.content, m.role === 'user' ? 'user' : 'bot'));
+
+        currentSessionId = sessionId;
+        closeHistory();
+        input.focus();
+        } catch (err) {
+        addRow('Could not load that chat.', 'bot');
+        }
+        }
+
+        function startNewChat() {
+        currentSessionId = null;
+        log.innerHTML = '';
+        addRow('Ask about a customer record, update one, add a new customer.', 'bot');
+        closeHistory();
+        }
+        newChatBtn.addEventListener('click', startNewChat);
+
+        // --- Knowledge Base: three independent panels ---
+        const navButtons = {
+        upload: document.getElementById('btn-upload'),
+        view: document.getElementById('btn-view'),
+        edit: document.getElementById('btn-edit'),
+        };
+        const panels = {
+        upload: document.getElementById('panel-upload'),
+        view: document.getElementById('panel-view'),
+        edit: document.getElementById('panel-edit'),
+        };
+        const loadedOnce = { view: false, edit: false };
+
+        function togglePanel(key) {
+        const isOpen = panels[key].classList.contains('open');
+
+        // Close all panels and un-highlight all buttons first
+        Object.keys(panels).forEach(k => {
+        panels[k].classList.remove('open');
+        navButtons[k].classList.remove('active');
+        });
+
+        // If it wasn't already open, open this one
+        if (!isOpen) {
+        panels[key].classList.add('open');
+        navButtons[key].classList.add('active');
+        if ((key === 'view' || key === 'edit') && !loadedOnce[key]) {
+        kbLoadDocuments(key);
+        loadedOnce[key] = true;
+        }
+        }
+        }
+
+        navButtons.upload.addEventListener('click', () => togglePanel('upload'));
+        navButtons.view.addEventListener('click', () => togglePanel('view'));
+        navButtons.edit.addEventListener('click', () => togglePanel('edit'));
+
+        async function kbLoadDocuments(mode) {
+        const tbody = document.getElementById(`kb-${mode}-table-body`);
+        tbody.innerHTML = '<tr><td colspan="3">Loading…</td></tr>';
+        try {
+        const res = await fetch('/documents');
+        const data = await res.json();
+        tbody.innerHTML = '';
+        (data.documents || []).forEach(doc => {
+        const preview = doc.content.length > 80 ? doc.content.slice(0, 80) + '…' : doc.content;
+        const tr = document.createElement('tr');
+        tr.dataset.id = doc.id;
+        tr.innerHTML = `<td>${doc.id}</td><td>${doc.category || ''}</td><td>${preview}</td>`;
+        tr.addEventListener('click', () => kbOpenModal(doc.id, mode === 'edit'));
+        tbody.appendChild(tr);
+        });
+        if (!data.documents || data.documents.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3">No documents yet.</td></tr>';
+        }
+        } catch (err) {
+        tbody.innerHTML = '<tr><td colspan="3">Could not load documents.</td></tr>';
+        }
+        }
+
+        const kbModalOverlay = document.getElementById('kb-modal-overlay');
+        let kbCurrentId = null;
+
+        async function kbOpenModal(id, editMode) {
+        const res = await fetch(`/documents/${id}`);
+        if (!res.ok) { addRow('Could not load that document.', 'bot'); return; }
+        const doc = await res.json();
+
+        kbCurrentId = id;
+        document.getElementById('kb-modal-title').textContent = editMode ? `Edit document #${id}` : `Document #${id}`;
+        document.getElementById('kb-modal-category').value = doc.category || '';
+        document.getElementById('kb-modal-content').value = doc.content || '';
+        document.getElementById('kb-modal-category').disabled = !editMode;
+        document.getElementById('kb-modal-content').disabled = !editMode;
+        document.getElementById('kb-modal-save').style.display = editMode ? 'inline-block' : 'none';
+        document.getElementById('kb-modal-delete').style.display = editMode ? 'inline-block' : 'none';
+
+        kbModalOverlay.classList.add('open');
+        }
+
+        document.getElementById('kb-modal-close').addEventListener('click', () => {
+        kbModalOverlay.classList.remove('open');
+        });
+
+        document.getElementById('kb-modal-save').addEventListener('click', async () => {
+        const category = document.getElementById('kb-modal-category').value;
+        const content = document.getElementById('kb-modal-content').value;
+        const saveBtn = document.getElementById('kb-modal-save');
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving…';
+
+        try {
+        const res = await fetch(`/documents/${kbCurrentId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category, content })
+        });
+        const data = await res.json();
+        if (res.ok) {
+        kbModalOverlay.classList.remove('open');
+        kbLoadDocuments('edit');
+        loadedOnce.view = false; // force a refresh next time View is opened too
+        } else {
+        addRow(data.error || 'Could not save changes.', 'bot');
+        }
+        } catch (err) {
+        addRow('Could not reach the server while saving.', 'bot');
+        } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save';
+        }
+        });
+
+        document.getElementById('kb-modal-delete').addEventListener('click', async () => {
+        if (!confirm('Delete this document permanently?')) return;
+        try {
+        const res = await fetch(`/documents/${kbCurrentId}`, { method: 'DELETE' });
+        if (res.ok) {
+        kbModalOverlay.classList.remove('open');
+        kbLoadDocuments('edit');
+        loadedOnce.view = false;
+        } else {
+        addRow('Could not delete that document.', 'bot');
+        }
+        } catch (err) {
+        addRow('Could not reach the server while deleting.', 'bot');
+        }
+        });
+
+        // --- Upload ---
+        document.getElementById('kb-upload-btn').addEventListener('click', async () => {
+        const fileInput = document.getElementById('kb-upload-file');
+        const categoryInput = document.getElementById('kb-upload-category');
+        const status = document.getElementById('kb-upload-status');
+        const uploadBtn = document.getElementById('kb-upload-btn');
+
+        const file = fileInput.files[0];
+        if (!file) {
+        status.textContent = 'Choose a file first.';
+        return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('category', categoryInput.value.trim() || 'uploaded_docs');
+
+        uploadBtn.disabled = true;
+        status.textContent = 'Uploading and processing…';
+
+        try {
+        const res = await fetch('/upload-document', { method: 'POST', body: formData });
+        const data = await res.json();
+        status.textContent = data.answer || data.error || 'Upload failed.';
+        if (res.ok) {
+        fileInput.value = '';
+        categoryInput.value = '';
+        // Invalidate cached view/edit lists so the new document shows up next open
+        loadedOnce.view = false;
+        loadedOnce.edit = false;
+        }
+        } catch (err) {
+        status.textContent = 'Upload failed — server unreachable.';
+        } finally {
+        uploadBtn.disabled = false;
+        }
+        });
+    </script>
+
+</body>
+</html>
